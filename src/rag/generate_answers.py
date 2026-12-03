@@ -6,6 +6,8 @@ import pandas as pd
 from openai import OpenAI
 from tqdm import tqdm
 from load_texts import TUPLES_PATH
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tuples"))  # gate_tuples lives in src/tuples
 from gate_tuples import load_cache, filter_tuples
 
 SYSTEM_PROMPT_PATH = "src/prompts/answerGeneration_prompt.txt"
