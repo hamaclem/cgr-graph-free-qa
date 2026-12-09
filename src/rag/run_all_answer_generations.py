@@ -1,17 +1,27 @@
 import subprocess
 import sys
 
-LLMS = ["hu", "qwen2.5", "llama3.1"]
-EMBEDS = ["hu", "medcpt"]
-TOP_K = [1, 3, 5, 10]
-TUPLES_K = [0, 5, 10]
+RUNS = []
 
-for llm in LLMS:
-    for embed in EMBEDS:
-        for k in TOP_K:
-            for tuples_k in TUPLES_K:
-                print(f"Starting model {llm}, with embedding {embed}, top K = {k}, tuples K = {tuples_k}")
+for embed in ["medcpt", "hu"]:
+    for k in [1, 3, 5, 10]:
+        RUNS.append(["--llm", "hu", "--embed", embed, "--top_k", str(k)])
+    for gate in [[], ["--gate"]]:
+        RUNS.append(["--llm", "hu", "--embed", embed, "--top_k", "10", "--tuples_k", "50"] + gate)
+        RUNS.append(["--llm", "hu", "--embed", embed, "--context", "tuples", "--tuples_k", "50"] + gate)
 
-                command = [sys.executable, "src/rag/generate_answers.py", "--llm", llm, "--embed", embed, "--top_k", str(k), "--tuples_k", str(tuples_k)]
+RUNS += [
+    ["--llm", "hu", "--embed", "medcpt", "--top_k", "16"],
+    ["--llm", "hu", "--embed", "oracle", "--top_k", "100"],
+    ["--llm", "hu", "--embed", "oracle", "--top_k", "100", "--tuples_k", "300"],
+    ["--llm", "hu", "--embed", "oracle", "--top_k", "100", "--tuples_k", "300", "--gate"],
+    ["--llm", "qwen2.5", "--embed", "medcpt", "--top_k", "10"],
+    ["--llm", "qwen2.5", "--embed", "hu", "--top_k", "10"],
+    ["--llm", "qwen2.5", "--embed", "medcpt", "--top_k", "10", "--tuples_k", "50"],
+    ["--llm", "qwen2.5", "--embed", "medcpt", "--top_k", "10", "--tuples_k", "50", "--gate"],
+    ["--llm", "llama3.1", "--embed", "medcpt", "--top_k", "10"],
+    ["--llm", "llama3.1", "--embed", "hu", "--top_k", "10"],
+]
 
-                subprocess.run(command)
+for run in RUNS:
+    subprocess.run([sys.executable, "src/rag/generate_answers.py"] + run)

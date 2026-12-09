@@ -128,6 +128,20 @@ def collect_sections(tokenizer, sections, article_title, parent_path=None):
 
     return docs
 
+def collect_deep_sections(tokenizer, sections, article_title, parent_path, depth=1):
+    docs = []
+
+    for section in sections:
+        path = parent_path + [section["title"]]
+        subsections = section.get("subsections", [])
+
+        if depth >= 2 and subsections:
+            docs.extend(merge_subsections(tokenizer, subsections, article_title, path))
+
+        docs.extend(collect_deep_sections(tokenizer, subsections, article_title, path, depth + 1))
+
+    return docs
+
 def create_docs(tokenizer, articles):
     docs = []
 
@@ -142,6 +156,9 @@ def create_docs(tokenizer, articles):
         })
 
         docs.extend(collect_sections(tokenizer, article["sections"], title))
+
+    for title, article in articles.items():
+        docs.extend(collect_deep_sections(tokenizer, article["sections"], title, []))
 
     for i, doc in enumerate(docs, start=1):
             doc["id"] = f"doc_{i:04d}"
