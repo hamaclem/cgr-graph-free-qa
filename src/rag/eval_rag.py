@@ -43,7 +43,7 @@ def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--llm",
-        choices=["hu", "qwen2.5", "llama3.1"],
+        choices=["hu", "qwen2.5", "llama3.1", "gpt5.2"],
         type=str,
         default="hu"
     )
@@ -70,7 +70,7 @@ def parse_args():
     )
     parser.add_argument(
         "--context",
-        choices=["docs", "tuples", "both"],
+        choices=["zeroshot_cot", "zeroshot_direct", "docs", "tuples", "both"],
         type=str,
         default=None  # None = "both" if --tuples_k > 0 else "docs"; must match generate_answers.py
     )
@@ -78,32 +78,42 @@ def parse_args():
         "--gate",
         action="store_true"  # must match generate_answers.py
     )
+    parser.add_argument(
+        "--rep",
+        type=int,
+        default=1  # repeat number; > 1 adds _rep<N> to the file names, which eval_rag_combined.py skips
+    )
 
     args = parser.parse_args()
 
     if args.context is None:
         args.context = "both" if args.tuples_k else "docs"
-    if args.context != "docs" and not args.tuples_k:
+    if args.context in ("tuples", "both") and not args.tuples_k:
         parser.error(f"--context {args.context} requires --tuples_k > 0")
 
     if args.normalized is None:
         args.normalized = args.embed == "hu"
 
-    return args.llm, args.embed, args.top_k, args.normalized, args.tuples_k, args.context, args.gate
+    return args.llm, args.embed, args.top_k, args.normalized, args.tuples_k, args.context, args.gate, args.rep
 
 
 def main():
-    llm, embed, top_k, normalized, tuples_k, context, gate = parse_args()
+    llm, embed, top_k, normalized, tuples_k, context, gate, rep = parse_args()
 
     infix = "" if normalized == (embed == "hu") else ("_normalized" if normalized else "_unnormalized")  # suffix only when deviating from per-model default
     tuples_suffix = f"_tuples{tuples_k}" if tuples_k else ""
     gate_suffix = "_gated" if gate else ""
-    name = (f"{llm}_{embed}{infix}_tuplesonly{tuples_k}" if context == "tuples" else f"{llm}_{embed}{infix}_top{top_k}{tuples_suffix}") + gate_suffix
+    name = f"{llm}_{context}" if context.startswith("zeroshot") else (f"{llm}_{embed}{infix}_tuplesonly{tuples_k}" if context == "tuples" else f"{llm}_{embed}{infix}_top{top_k}{tuples_suffix}") + gate_suffix
+    if rep > 1:
+        name += f"_rep{rep}"
     rag_answers_path = f"results/answers/{llm}/answers_{name}.xlsx"
     output_path = f"results/evaluation/answers/{llm}/eval_rag_{name}.xlsx"
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
 
     rag_df = pd.read_excel(rag_answers_path, keep_default_na=False)
+    if context == "zeroshot_direct":  # bare reply without "ANSWER:" counts: first line of the reply is the answer
+        bare = rag_df["r"].astype(str).str.strip().str.split("\n").str[0].str.strip("*\"'` ").str.rstrip(".").str.strip()
+        rag_df["a"] = rag_df["a"].where(rag_df["a"].astype(str) != "", bare)
 
     ground_truth_df = pd.read_excel(GROUND_TRUTH_PATH)
     ground_truth_df = ground_truth_df.rename(
@@ -133,7 +143,10 @@ def main():
     metrics_df = pd.DataFrame([{
         "EM": results_df["em"].mean(),
         "EM_lenient": results_df["em_lenient"].mean(),
-        "F1": results_df["f1"].mean()
+        "F1": results_df["f1"].mean(),
+        "format_failures": int((~rag_df["format_ok"].astype(bool)).sum()) if "format_ok" in rag_df else None,  # missing "ANSWER:" (bare reply used for zeroshot_direct)
+        "prompt_tokens_mean": rag_df["prompt_tokens"].mean() if "prompt_tokens" in rag_df else None,
+        "completion_tokens_mean": rag_df["completion_tokens"].mean() if "completion_tokens" in rag_df else None,
     }])
 
     print(f"EM: {metrics_df["EM"].iloc[0]:.2%}")

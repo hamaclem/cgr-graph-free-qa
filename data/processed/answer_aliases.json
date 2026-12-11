@@ -20,7 +20,7 @@
   "Methotrexate": ["MTX"],
   "MR angiography": ["MRA", "Magnetic resonance angiography", "MR angiogram"],
   "MRCP (Magnetic Resonance Cholangiopancreatography)": ["Magnetic resonance cholangiopancreatography", "MR cholangiopancreatography"],
-  "MRE": ["Magnetic resonance enterography", "MR enterography"],
+  "Magnetic Resonance Enterography": ["MRE", "MR enterography"],
   "MRI": ["Magnetic resonance imaging", "MR imaging"],
   "Nitisinone (NTBC)": ["NTBC"],
   "Penicillin desensitization": ["Penicillin desensitisation", "Desensitization"],

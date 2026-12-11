@@ -11,6 +11,9 @@ NAME = re.compile(
 )
 
 def parse(name):
+    for context in ("zeroshot_cot", "zeroshot_direct"):
+        if name.endswith("_" + context):
+            return {"run": name, "llm": name[:-len(context) - 1], "embed": "none", "top_k": 0, "tuples_k": 0, "context": context, "gate": "none"}
     match = NAME.match(name)
     if not match:
         return None
@@ -32,6 +35,8 @@ def main():
     for path in sorted(glob.glob("results/evaluation/answers/*/eval_rag_*.xlsx")):
         name = os.path.basename(path)[len("eval_rag_"):-len(".xlsx")]
         run = parse(name)
+        if run is None:  # e.g. _rep<N> repeats
+            continue
 
         df = pd.read_excel(path, sheet_name="Answers", keep_default_na=False)
         answers_path = f"results/answers/{run['llm']}/answers_{name}.xlsx"
@@ -43,9 +48,8 @@ def main():
             "EM_lenient": df["em_lenient"].mean() if "em_lenient" in df else None,
             "F1": df["f1"].mean(),
             "format_failures": int((~answers["format_ok"].astype(bool)).sum()) if "format_ok" in answers else None,
-            "prompt_tokens_max": answers["prompt_tokens"].max() if "prompt_tokens" in answers else None,
-            "n_tuples_mean": answers["n_tuples"].mean() if "n_tuples" in answers else None,  # tuples left after gating
-            "n_tuples_zero": int((answers["n_tuples"] == 0).sum()) if "n_tuples" in answers else None,
+            "prompt_tokens_mean": answers["prompt_tokens"].mean() if "prompt_tokens" in answers else None,
+            "completion_tokens_mean": answers["completion_tokens"].mean() if "completion_tokens" in answers else None,
         })
         combined_df = combined_df.merge(df[["id", "a"]].rename(columns={"a": f"a_{name}"}), on="id", how="left")
 

@@ -10580,7 +10580,16 @@
   "age >=30 years": null,
   "users of biomass fuels": null,
   "nonsmokers": null,
-  "never-smokers": null
+  "never-smokers": null,
+  "unresponsive to other therapies": null,
+  "upper lobe emphysema": null,
+  "no comorbidities": null,
+  "suitable target lobe": null,
+  "no collateral ventilation": null,
+  "presence of collateral ventilation": null,
+  "regardless of collateral ventilation": null,
+  "very severe cases": null,
+  "bulla occupies more than one third of a hemithorax": null
  },
  "In a pregnant patient requiring anticoagulation for venous thromboembolism, what is substituted for warfarin?": {
   "pregnancy": true,

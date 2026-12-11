@@ -6,6 +6,8 @@ import argparse
 import pandas as pd
 from tqdm.asyncio import tqdm_asyncio
 from openai import AsyncOpenAI
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rag"))  # load_texts lives in src/rag
 from load_texts import TUPLES_PATH
 
 CACHE_PATH = "data/processed/condition_evals.json"
